@@ -156,14 +156,68 @@ cases_by_county <- cases_by_county %>%
 ### Course of the Outbreak
 ```{r outbreak course, echo = F}
 
-#you have the perfect visual for this already but I'll let you copy/paste it in :) 
+combined_cases %>%
+  group_by(dt_report) %>%
+  summarize(
+    new_cases = sum(dx_new, na.rm = TRUE)
+  ) %>%
+  ggplot(aes(x = dt_report, y = new_cases)) +
+  geom_line(
+    color = "steelblue",
+    linewidth = 1
+  ) +
+  labs(
+    title = "Cases over time",
+    subtitle = "California reporting weeks, May–December 2023",
+    x = "Reporting week",
+    y = "New reported cases",
+    caption = paste(
+      "Source: Combined California and Los Angeles County surveillance datasets.",
+      "Values represent weekly reported infections."
+    )
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    axis.title = element_text(face = "bold"),
+    plot.caption = element_text(size = 8),
+    panel.grid.minor = element_blank()
+  ) +
+  scale_y_continuous(labels = comma)
 
 ```
 
 ### Demographic Effect
 ```{r demographic effect, echo = F}
 
-#you have the perfect visual for this already but I'll let you copy/paste it in :) 
+ggplot(
+  cases_by_race,
+  aes(
+    x = reorder(race_eth, rate_per_1000),
+    y = rate_per_1000
+  )
+) +
+  geom_col(fill = "steelblue3") +
+  coord_flip() +
+  labs(
+    title = "Infection rates by race and ethnicity",
+    subtitle = "California and Los Angeles County, May-December 2023",
+    x = "Race/ethnicity",
+    y = "Recorded infections per 1,000 residents",
+    caption = paste(
+      "Source: California and Los Angeles County morbidity datasets;",
+      "2023 California population estimates.",
+      "\nRates are crude (not age-adjusted) and calculated as",
+      "cumulative infections divided by population × 1,000."
+    )
+  ) +
+  scale_y_continuous(labels = comma_format(accuracy = 0.1)) +
+  theme_minimal() +
+  theme(
+  plot.title = element_text(face = "bold", size = 12),
+  axis.text.y = element_text(size = 8)
+)
 
 ```
 
