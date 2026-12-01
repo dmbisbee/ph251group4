@@ -22,8 +22,7 @@ library(gt)
 ```
 
 ## Problem Statement
-
-In 2023, a new infectious disease emerged in California. We are interested in the course of the outbreak, if it is disproportionately affecting certain demographic or geographic populations, and based on that information, how prevention and treatment resources should be allocated. 
+In 2023, a new infectious disease emerged in California. Cases first appeared in late May and were surveilled at a county level through the end of the year. We are interested in the course of the outbreak, if it is disproportionately affecting certain demographic or geographic populations, and based on that information, how prevention and treatment resources should be allocated. 
 
 ## Methods
 Three datasets were needed to conduct disease surveillance for the outbreak. First, all datasets were transformed into snakecase in order to simplify eventual merges. The first dataset, ca_cases, contains weekly case numbers and severity of cases by demographic and geographic categories for all California counties, except Los Angeles, between May 29, 2023 and December 25, 2023. In order to be uniform with the Los Angeles county data, the race and ethnicity column in ca_cases was recoded from a numeric value to the corresponding race and column names were simplified (for example, dt_dx was used instead of dt_diagnosis for greater ease in future calculations).
@@ -232,11 +231,33 @@ cases_by_county %>%
     y = "County") +
   theme_minimal()
 
+ca_pop_clean %>%
+  filter(county == "Imperial", !is.na(pop), pop > 0) %>%
+  droplevels() %>%
+  filter(county == "Imperial") %>%
+  group_by(county, race_eth) %>%
+  summarise(pop = sum(pop, na.rm = TRUE), .groups = "drop") %>%
+  mutate(race_eth = reorder(race_eth, -pop)) %>%
+  ggplot(aes(x = county, y = pop, fill = race_eth)) +
+  geom_col(position = position_stack(reverse = TRUE), width = 0.5) +
+  coord_flip() +
+  scale_y_continuous(labels = comma) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(title = "Imperial County Population by Race",
+    x = NULL,
+    y = "Population",
+    fill = "Race / Ethnicity") +
+  theme_minimal() +
+  guides(fill = guide_legend(nrow = 4, byrow = TRUE)) +
+  theme(
+    legend.position = "bottom",
+    legend.title = element_blank())
+
 ```
 
 ## Results
 The respiratory disease outbreak is affecting Imperial County at twice the rate of the next most infected county. More than 1 in 10 residents of Imperial County has been infected.
 
 
-## Discission
+## Discussion
 The outbreak burden was not evenly distributed across California. Imperial County experienced the highest infection rate, while several racial and ethnic populations experienced substantially higher infection rates than others. These findings suggest that prevention resources should be prioritized toward communities with elevated infection rates and that treatment capacity should be directed toward areas experiencing larger numbers of severe cases.
