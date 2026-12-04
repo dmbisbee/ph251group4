@@ -65,14 +65,15 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="problem-statement" class="level2">
 <h2 class="anchored" data-anchor-id="problem-statement">Problem Statement</h2>
-<p>In 2023, a new infectious disease emerged in California. Cases were reported beginning on May 25th and were surveilled at a county level through the end of the year. We are interested in the course of the outbreak, if it is disproportionately affecting certain demographic or geographic populations, and based on that information, how prevention and treatment resources should be allocated.</p>
+<p>In 2023, a new infectious disease emerged in California. Cases were reported beginning on May 25th and were surveyed at a county level through the end of the year. We are interested in the course of the outbreak, if it is disproportionately affecting certain demographic or geographic populations, and based on that information, how prevention and treatment resources should be allocated.</p>
 </section>
 <section id="methods" class="level2">
 <h2 class="anchored" data-anchor-id="methods">Methods</h2>
-<p>Three datasets were needed to conduct disease surveillance for the outbreak. First, all datasets were transformed into snakecase in order to simplify eventual merges. The first dataset, ca_cases, contains weekly case numbers and severity of cases by demographic and geographic categories for all California counties, except Los Angeles, between May 29, 2023 and December 25, 2023. In order to be uniform with the Los Angeles county data, the race and ethnicity column in ca_cases was recoded from a numeric value to the corresponding race and column names were simplified (for example, dt_dx was used instead of dt_diagnosis for greater ease in writing future calculations).</p>
-<p>The next data set contains similar information to ca_cases, but only contains data for Los Angeles county between May 29, 2023 and December 25, 2023 (same date range). In order to match the California case data, columns were renamed and the date format was changed to y-m-d format. Additionally, a “county” column was added and populated with “Los Angeles” for future calculations by county. Combined case data for the state was created by binding la_cases to ca_cases.</p>
-<p>The third data set needed for the analysis is California population data from 2023 by county, age, and race/ethnicity. The race and ethnicity column was renamed and recoded to match with the case data.</p>
-<p><strong>[need description of new variables created - I can finish this later]</strong></p>
+<p>Three datasets were needed to conduct disease surveillance for the outbreak – California population data from 2023, Los Angeles county case report data, and case report data for all other California counties. In order to be merged together to conduct the calculations of interest at a state level, each dataset needed to be modified.</p>
+<p>First, all datasets were cleaned and transformed into snakecase to simplify column names. The California population dataset contained abundant typos in the race and ethnicity column, so the column name was renamed “race_eth” from “race7” and the values within the column were recoded from abbreviations to the full description of each category, consistent with the Los Angeles county case data.</p>
+<p>County level surveillance information was provided separately for Los Angeles county and every other county in the state. Both datasets contain similar information (weekly case numbers and severity of cases by demographic category) but require re-coding to be merged successfully using left_join( ).</p>
+<p>In order to be uniform with the Los Angeles county data, the race and ethnicity column in the California county case data was recoded from a numeric value to the corresponding race, and column names were further simplified (for example, dt_dx was used instead of dt_diagnosis for greater ease in writing future calculations). Los Angeles county case data also required tidying. Column names were simplified and reordered (for example, infected_cumulative became cumulative_infected). Because the LA dataset only contained cases for one county, a column for “county” was added and populated with “Los Angeles County.” Lastly, mutating the date column in the LA county dataset revealed that both datasets of county level data have cases reported from the same range of dates: May 29, 2023 through December 25, 2023. The date column had to be recoded to a numeric in order to match the California case data, then both county level datasets could be merged into a combined dataframe.</p>
+<p>Once combined, the case data could be grouped by race_eth and county to summarize the number of cumulative cases and severe cases by racial and demographic category. California population data was also grouped by race_eth and county, so the total population of each category could be calculated. These new dataframes were then joined together – race level data with race population totals and county level data with county populations – in order to calculate the rate of disease per 1000 and the percentage of infections classified as severe, both by county and race.</p>
 </section>
 <section id="visualizations" class="level2">
 <h2 class="anchored" data-anchor-id="visualizations">Visualizations</h2>
@@ -122,11 +123,13 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="results" class="level2">
 <h2 class="anchored" data-anchor-id="results">Results</h2>
-<p>The respiratory disease outbreak is affecting Imperial County at twice the rate of the next most infected county. More than 1 in 10 residents of Imperial County has been infected.</p>
+<p>The outbreak peaked in September and October of 2023, with new case reports decreasing significantly in November and returning to 0 by December.</p>
+<p>The respiratory disease outbreak is affecting Imperial County at twice the rate of the next most infected county.</p>
 </section>
 <section id="discussion" class="level2">
 <h2 class="anchored" data-anchor-id="discussion">Discussion</h2>
-<p>The outbreak burden was not evenly distributed across California. Imperial County experienced the highest infection rate, while several racial and ethnic populations experienced substantially higher infection rates than others. These findings suggest that prevention resources should be prioritized toward communities with elevated infection rates and that treatment capacity should be directed toward areas experiencing larger numbers of severe cases.</p>
+<p>The outbreak burden was not evenly distributed across California. Several racial and ethnic populations experienced substantially higher infection rates than others: hispanic and black populations had the highest infection rates. Imperial County, predominantly hispanic, experienced the highest infection rate in the state of California, with more than 1 in 10 residents becoming infected over the course of the outbreak.</p>
+<p>These findings suggest that prevention resources should be prioritized toward communities with elevated infection rates and that treatment capacity should be directed toward areas experiencing larger numbers of severe cases.</p>
 </section>
 
 </main>

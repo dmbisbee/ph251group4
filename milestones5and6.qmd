@@ -22,17 +22,23 @@ library(gt)
 ```
 
 ## Problem Statement
-In 2023, a new infectious disease emerged in California. Cases were reported beginning on May 25th and were surveilled at a county level through the end of the year. We are interested in the course of the outbreak, if it is disproportionately affecting certain demographic or geographic populations, and based on that information, how prevention and treatment resources should be allocated.
+In 2023, a new infectious disease emerged in California. Cases were reported beginning on May 25th and were surveyed at a county level through the end of the year. We are interested in the course of the outbreak, if it is disproportionately affecting certain demographic or geographic populations, and based on that information, how prevention and treatment resources should be allocated. 
+
 
 ## Methods
-Three datasets were needed to conduct disease surveillance for the outbreak. First, all datasets were transformed into snakecase in order to simplify eventual merges. The first dataset, ca_cases, contains weekly case numbers and severity of cases by demographic and geographic categories for all California counties, except Los Angeles, between May 29, 2023 and December 25, 2023. In order to be uniform with the Los Angeles county data, the race and ethnicity column in ca_cases was recoded from a numeric value to the corresponding race and column names were simplified (for example, dt_dx was used instead of dt_diagnosis for greater ease in writing future calculations).
+Three datasets were needed to conduct disease surveillance for the outbreak – California population data from 2023, Los Angeles county case report data, and case report data for all other California counties. In order to be merged together to conduct the calculations of interest at a state level, each dataset needed to be modified.
 
-The next data set contains similar information to ca_cases, but only contains data for Los Angeles county between May 29, 2023 and December 25, 2023 (same date range). In order to match the California case data, columns were renamed and the date format was changed to y-m-d format. Additionally, a "county" column was added and populated with "Los Angeles" for future calculations by county. Combined case data for the state was created by binding la_cases to ca_cases.
 
-The third data set needed for the analysis is California population data from 2023 by county, age, and race/ethnicity. The race and ethnicity column was renamed and recoded to match with the case data. 
+First, all datasets were cleaned and transformed into snakecase to simplify column names. The California population dataset contained abundant typos in the race and ethnicity column, so the column name was renamed “race_eth” from “race7” and the values within the column were recoded from abbreviations to the full description of each category, consistent with the Los Angeles county case data. 
 
-**[need description of new variables created - I can finish this later]**
 
+County level surveillance information was provided separately for Los Angeles county and every other county in the state. Both datasets contain similar information (weekly case numbers and severity of cases by demographic category) but require re-coding to be merged successfully using left_join( ).  
+
+
+In order to be uniform with the Los Angeles county data, the race and ethnicity column in the California county case data was recoded from a numeric value to the corresponding race, and column names were further simplified (for example, dt_dx was used instead of dt_diagnosis for greater ease in writing future calculations). Los Angeles county case data also required tidying. Column names were simplified and reordered (for example, infected_cumulative became cumulative_infected). Because the LA dataset only contained cases for one county, a column for “county” was added and populated with “Los Angeles County.” Lastly, mutating the date column in the LA county dataset revealed that both datasets of county level data have cases reported from the same range of dates: May 29, 2023 through December 25, 2023. The date column had to be recoded to a numeric in order to match the California case data, then both county level datasets could be merged into a combined dataframe.
+
+
+Once combined, the case data could be grouped by race_eth and county to summarize the number of cumulative cases and severe cases by racial and demographic category. California population data was also grouped by race_eth and county, so the total population of each category could be calculated. These new dataframes were then joined together – race level data with race population totals and county level data with county populations – in order to calculate the rate of disease per 1000 and the percentage of infections classified as severe, both by county and race. 
 
 ```{r data import and tidying, include = F}
 
@@ -89,7 +95,7 @@ la_cases_clean$dt_report <- as.numeric(la_cases_clean$dt_report)
           race_eth == 9 ~ "Unknown",
           TRUE ~ NA_character_))
  
- # combine la and ca cases
+# combine la and ca cases
  combined_cases <- bind_rows(ca_cases_clean, la_cases_clean)
  
 aggregated_cases_race <- combined_cases %>%
@@ -231,27 +237,31 @@ cases_by_county %>%
     y = "County") +
   theme_minimal()
 
-ca_pop_clean %>%
-  filter(county == "Imperial", !is.na(pop), pop > 0) %>%
-  droplevels() %>%
-  filter(county == "Imperial") %>%
+top_5_counties <- cases_by_county %>%
+  slice_max(order_by = rate_per_1000, n = 5) %>%
+  pull(county) %>%
+  str_remove(" County$")
+
+ca_pop_clean %>% filter(county %in% top_5_counties, !is.na(pop), pop > 0) %>%
   group_by(county, race_eth) %>%
-  summarise(pop = sum(pop, na.rm = TRUE), .groups = "drop") %>%
-  mutate(race_eth = reorder(race_eth, -pop)) %>%
-  ggplot(aes(x = county, y = pop, fill = race_eth)) +
-  geom_col(position = position_stack(reverse = TRUE), width = 0.5) +
+  summarise(pop = sum(pop, na.rm = TRUE), .groups = "drop_last") %>%
+  mutate(pct = pop / sum(pop)) %>%
+  ungroup() %>%
+  mutate(county = factor(county, levels = rev(sort(unique(county)))),
+    race_eth = fct_reorder(race_eth, pop, .fun = sum, .desc = TRUE)) %>%
+  ggplot(aes(x = county, y = pct, fill = race_eth)) +
+  geom_col(position = position_stack(reverse = TRUE), width = 0.7) +
   coord_flip() +
-  scale_y_continuous(labels = comma) +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
   scale_fill_brewer(palette = "Set2") +
-  labs(title = "Imperial County Population by Race",
+  labs(title = "Population Breakdown by Race/Ethnicity - Top 5 Counties by Case Rate",
     x = NULL,
-    y = "Population",
+    y = "Percentage of County Population",
     fill = "Race / Ethnicity") +
   theme_minimal() +
   guides(fill = guide_legend(nrow = 4, byrow = TRUE)) +
-  theme(
-    legend.position = "bottom",
-    legend.title = element_blank())
+  theme(legend.position = "bottom",
+  legend.title = element_blank())
 
 ```
 
