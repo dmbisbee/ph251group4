@@ -22,12 +22,12 @@ library(gt)
 ```
 
 ## Problem Statement
-In 2023, a new infectious disease emerged in California. Cases first appeared in late May and were surveilled at a county level through the end of the year. We are interested in the course of the outbreak, if it is disproportionately affecting certain demographic or geographic populations, and based on that information, how prevention and treatment resources should be allocated. 
+In 2023, a new infectious disease emerged in California. Cases were reported beginning on May 25th and were surveilled at a county level through the end of the year. We are interested in the course of the outbreak, if it is disproportionately affecting certain demographic or geographic populations, and based on that information, how prevention and treatment resources should be allocated.
 
 ## Methods
-Three datasets were needed to conduct disease surveillance for the outbreak. First, all datasets were transformed into snakecase in order to simplify eventual merges. The first dataset, ca_cases, contains weekly case numbers and severity of cases by demographic and geographic categories for all California counties, except Los Angeles, between May 29, 2023 and December 25, 2023. In order to be uniform with the Los Angeles county data, the race and ethnicity column in ca_cases was recoded from a numeric value to the corresponding race and column names were simplified (for example, dt_dx was used instead of dt_diagnosis for greater ease in future calculations).
+Three datasets were needed to conduct disease surveillance for the outbreak. First, all datasets were transformed into snakecase in order to simplify eventual merges. The first dataset, ca_cases, contains weekly case numbers and severity of cases by demographic and geographic categories for all California counties, except Los Angeles, between May 29, 2023 and December 25, 2023. In order to be uniform with the Los Angeles county data, the race and ethnicity column in ca_cases was recoded from a numeric value to the corresponding race and column names were simplified (for example, dt_dx was used instead of dt_diagnosis for greater ease in writing future calculations).
 
-The next data set contains similar information to ca_cases, but only contains data for Los Angeles county between May 29, 2023 and December 25, 2023 (same date range). In order to match the California case data, columns were renamed and the date format was changed to y-m-d format. Additionally, a "county" column was added and populated with "Los Angeles" for future calculations by county.
+The next data set contains similar information to ca_cases, but only contains data for Los Angeles county between May 29, 2023 and December 25, 2023 (same date range). In order to match the California case data, columns were renamed and the date format was changed to y-m-d format. Additionally, a "county" column was added and populated with "Los Angeles" for future calculations by county. Combined case data for the state was created by binding la_cases to ca_cases.
 
 The third data set needed for the analysis is California population data from 2023 by county, age, and race/ethnicity. The race and ethnicity column was renamed and recoded to match with the case data. 
 
@@ -256,8 +256,12 @@ ca_pop_clean %>%
 ```
 
 ## Results
-The respiratory disease outbreak is affecting Imperial County at twice the rate of the next most infected county. More than 1 in 10 residents of Imperial County has been infected.
+The outbreak peaked in September and October of 2023, with new case reports decreasing significantly in November and returning to 0 by December.
+
+The respiratory disease outbreak is affecting Imperial County at twice the rate of the next most infected county.
 
 
 ## Discussion
-The outbreak burden was not evenly distributed across California. Imperial County experienced the highest infection rate, while several racial and ethnic populations experienced substantially higher infection rates than others. These findings suggest that prevention resources should be prioritized toward communities with elevated infection rates and that treatment capacity should be directed toward areas experiencing larger numbers of severe cases.
+The outbreak burden was not evenly distributed across California. Several racial and ethnic populations experienced substantially higher infection rates than others: hispanic and black populations had the highest infection rates. Imperial County, predominantly hispanic, experienced the highest infection rate in the state of California, with more than 1 in 10 residents becoming infected over the course of the outbreak.
+
+These findings suggest that prevention resources should be prioritized toward communities with elevated infection rates and that treatment capacity should be directed toward areas experiencing larger numbers of severe cases.
