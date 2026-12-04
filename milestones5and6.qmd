@@ -263,7 +263,28 @@ ca_pop_clean %>% filter(county %in% top_5_counties, !is.na(pop), pop > 0) %>%
   theme(legend.position = "bottom",
   legend.title = element_blank())
 
+ca_pop_clean %>% filter(!is.na(pop), pop > 0) %>%
+  group_by(race_eth) %>%
+  summarise(pop = sum(pop, na.rm = TRUE), .groups = "drop") %>%
+  mutate(pct = pop / sum(pop),
+        state = "California",
+        race_eth = fct_reorder(race_eth, pop, .desc = TRUE)) %>%
+  ggplot(aes(x = state, y = pct, fill = race_eth)) +
+  geom_col(position = position_stack(reverse = TRUE), width = 0.5) +
+  coord_flip() +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(title = "Statewide Population Breakdown by Race/Ethnicity",
+    x = NULL,
+    y = "Percentage of State Population",
+    fill = "Race / Ethnicity") +
+  theme_minimal() +
+  guides(fill = guide_legend(nrow = 4, byrow = TRUE)) +
+  theme(legend.position = "bottom",
+    legend.title = element_blank())
+
 ```
+
 
 ## Results
 The outbreak peaked in September and October of 2023, with new case reports decreasing significantly in November and returning to 0 by December.
