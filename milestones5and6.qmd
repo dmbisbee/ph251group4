@@ -237,31 +237,65 @@ cases_by_county %>%
     y = "County") +
   theme_minimal()
 
+```
+
+```{r top 5 counties, echo = F}
+
 top_5_counties <- cases_by_county %>%
   slice_max(order_by = rate_per_1000, n = 5) %>%
   pull(county) %>%
   str_remove(" County$")
 
-ca_pop_clean %>% filter(county %in% top_5_counties, !is.na(pop), pop > 0) %>%
+ca_pop_clean %>%
+  filter(county %in% top_5_counties, !is.na(pop), pop > 0) %>%
   group_by(county, race_eth) %>%
   summarise(pop = sum(pop, na.rm = TRUE), .groups = "drop_last") %>%
   mutate(pct = pop / sum(pop)) %>%
   ungroup() %>%
-  mutate(county = factor(county, levels = rev(sort(unique(county)))),
+  bind_rows(
+    ca_race_totals %>%
+      mutate(county = "California",
+            pct = pop / sum(pop))) %>%
+  mutate(county = factor(county, levels = c(top_5_counties, "California")),
     race_eth = fct_reorder(race_eth, pop, .fun = sum, .desc = TRUE)) %>%
-  ggplot(aes(x = county, y = pct, fill = race_eth)) +
-  geom_col(position = position_stack(reverse = TRUE), width = 0.7) +
-  coord_flip() +
-  scale_y_continuous(labels = percent_format(accuracy = 1)) +
-  scale_fill_brewer(palette = "Set2") +
-  labs(title = "Population Breakdown by Race/Ethnicity - Top 5 Counties by Case Rate",
-    x = NULL,
-    y = "Percentage of County Population",
-    fill = "Race / Ethnicity") +
-  theme_minimal() +
-  guides(fill = guide_legend(nrow = 4, byrow = TRUE)) +
-  theme(legend.position = "bottom",
-  legend.title = element_blank())
+  arrange(race_eth, county) %>%
+  select(`Race / Ethnicity` = race_eth, county, pct) %>%
+  pivot_wider(names_from = county,
+    values_from = pct,
+    values_fill = 0) %>%
+  gt() %>%
+  tab_header(
+    title = "Population Breakdown by Race/Ethnicity",
+    subtitle = "Top 5 Counties by Case Rate vs. California Statewide") %>%
+  fmt_percent(columns = -`Race / Ethnicity`,
+    decimals = 2) %>%
+  tab_style(style = cell_borders(sides = "left", color = "#D3D3D3", weight = px(2)),
+    locations = cells_body(columns = California))
+
+# ca_pop_clean %>% filter(county %in% top_5_counties, !is.na(pop), pop > 0) %>%
+#   group_by(county, race_eth) %>%
+#   summarise(pop = sum(pop, na.rm = TRUE), .groups = "drop_last") %>%
+#   mutate(pct = pop / sum(pop)) %>%
+#   ungroup() %>%
+#   mutate(county = factor(county, levels = rev(sort(unique(county)))),
+#     race_eth = fct_reorder(race_eth, pop, .fun = sum, .desc = TRUE)) %>%
+#   ggplot(aes(x = county, y = pct, fill = race_eth)) +
+#   geom_col(position = position_stack(reverse = TRUE), width = 0.7) +
+#   coord_flip() +
+#   scale_y_continuous(labels = percent_format(accuracy = 1)) +
+#   scale_fill_brewer(palette = "Set2") +
+#   labs(title = "Population Breakdown by Race/Ethnicity - Top 5 Counties by Case Rate",
+#     x = NULL,
+#     y = "Percentage of County Population",
+#     fill = "Race / Ethnicity") +
+#   theme_minimal() +
+#   guides(fill = guide_legend(nrow = 4, byrow = TRUE)) +
+#   theme(legend.position = "bottom",
+#   legend.title = element_blank())
+
+
+```
+```{r statewide breakdown by race/ethnicity, echo = F, include = F}
 
 ca_pop_clean %>% filter(!is.na(pop), pop > 0) %>%
   group_by(race_eth) %>%
