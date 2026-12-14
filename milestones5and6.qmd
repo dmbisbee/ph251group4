@@ -1,5 +1,5 @@
 ---
-title: "PH251W Project Milestone 5"
+title: "Demographic and Geographic Patterns in a Simulated California Respiratory Outbreak"
 subtitle: "Danielle Bisbee and Sergio Magdalenogarcia"
 format: html
 ---
