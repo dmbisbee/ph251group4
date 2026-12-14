@@ -8,7 +8,7 @@ format: html
 
 # install.packages("aweek")
 # install.packages("scales")
-# install.packages(gt)
+# install.packages("gt")
 
 library(readr)
 library(tidyverse)
@@ -98,21 +98,25 @@ la_cases_clean$dt_report <- as.numeric(la_cases_clean$dt_report)
 # combine la and ca cases
  combined_cases <- bind_rows(ca_cases_clean, la_cases_clean)
  
-aggregated_cases_race <- combined_cases %>%
+
+ aggregated_cases_race <- combined_cases %>%
   group_by(race_eth) %>%
   summarise(
-    cumulative_infected = max(cumulative_infected, na.rm = TRUE),
-    cumulative_severe = max(cumulative_severe, na.rm = TRUE),
-    cumulative_unrecovered = max(cumulative_unrecovered, na.rm = TRUE),
-    .groups = "drop")
+    cumulative_infected = sum(dx_new, na.rm = TRUE),
+    cumulative_severe = sum(new_severe, na.rm = TRUE),
+    cumulative_unrecovered = sum(new_unrecovered, na.rm = TRUE),
+    .groups = "drop"
+  )
+ 
 
 aggregated_cases_county <- combined_cases %>%
   group_by(county) %>%
   summarise(
-    cumulative_infected = max(cumulative_infected, na.rm = TRUE),
-    cumulative_severe = max(cumulative_severe, na.rm = TRUE),
-    cumulative_unrecovered = max(cumulative_unrecovered, na.rm = TRUE),
-    .groups = "drop")
+    cumulative_infected = sum(dx_new, na.rm = TRUE),
+    cumulative_severe = sum(new_severe, na.rm = TRUE),
+    cumulative_unrecovered = sum(new_unrecovered, na.rm = TRUE),
+    .groups = "drop"
+  )
 
 county_populations <- ca_pop_clean %>%
   group_by(county) %>%
@@ -195,54 +199,57 @@ combined_cases %>%
 ### Demographic Effect
 ```{r demographic effect, echo = F}
 
-ggplot(
-  cases_by_race,
-  aes(
-    x = reorder(race_eth, rate_per_1000),
-    y = rate_per_1000
+cases_by_race %>%
+  filter(!is.na(pop), pop > 0, !is.na(race_eth)) %>%
+  arrange(desc(rate_per_1000)) %>%
+  select(race_eth, cumulative_infected, pop, rate_per_1000) %>%
+  gt() %>%
+  tab_header(
+    title = "Recorded infections by race and ethnicity",
+    subtitle = "California, May 29–December 25, 2023"
+  ) %>%
+  cols_label(
+    race_eth = "Race/ethnicity",
+    cumulative_infected = "Recorded infections",
+    pop = "2023 population",
+    rate_per_1000 = "Infections per 1,000 residents"
+  ) %>%
+  fmt_number(
+    columns = c(cumulative_infected, pop),
+    decimals = 0
+  ) %>%
+  fmt_number(
+    columns = rate_per_1000,
+    decimals = 2
+  ) %>%
+  tab_source_note(
+    "Source: Simulated California and Los Angeles County case data; 2023 California population estimates. Rates are crude, not age-adjusted."
   )
-) +
-  geom_col(fill = "steelblue3") +
-  coord_flip() +
-  labs(
-    title = "Infection rates by race and ethnicity",
-    subtitle = "California and Los Angeles County, May-December 2023",
-    x = "Race/ethnicity",
-    y = "Recorded infections per 1,000 residents",
-    caption = paste(
-      "Source: California and Los Angeles County morbidity datasets;",
-      "2023 California population estimates.",
-      "\nRates are crude (not age-adjusted) and calculated as",
-      "cumulative infections divided by population × 1,000."
-    )
-  ) +
-  scale_y_continuous(labels = comma_format(accuracy = 0.1)) +
-  theme_minimal() +
-  theme(
-  plot.title = element_text(face = "bold", size = 12),
-  axis.text.y = element_text(size = 8)
-)
+
 
 ```
 
 ### Geographic Effect
 ```{r case rate by county, echo = F}
 
+
 cases_by_county %>%
   slice_max(order_by = rate_per_1000, n = 10) %>%
   ggplot(aes(x = rate_per_1000, y = reorder(county, rate_per_1000))) +
   geom_col(fill = "sienna3") +
   labs(title = "Counties Most Impacted by Outbreak Emergence",
-    x = "Rate per 1,000",
+       subtitle = "California counties, May 29–December 25, 2023",
+    x = "Infections per 1,000 residents",
     y = "County") +
   theme_minimal()
+
 
 ```
 
 ```{r top 5 counties, echo = F}
 
 top_5_counties <- cases_by_county %>%
-  slice_max(order_by = rate_per_1000, n = 5) %>%
+  slice_max(order_by = rate_per_1000, n = 5, with_ties = FALSE) %>%
   pull(county) %>%
   str_remove(" County$")
 
@@ -272,26 +279,6 @@ ca_pop_clean %>%
   tab_style(style = cell_borders(sides = "left", color = "#D3D3D3", weight = px(2)),
     locations = cells_body(columns = California))
 
-# ca_pop_clean %>% filter(county %in% top_5_counties, !is.na(pop), pop > 0) %>%
-#   group_by(county, race_eth) %>%
-#   summarise(pop = sum(pop, na.rm = TRUE), .groups = "drop_last") %>%
-#   mutate(pct = pop / sum(pop)) %>%
-#   ungroup() %>%
-#   mutate(county = factor(county, levels = rev(sort(unique(county)))),
-#     race_eth = fct_reorder(race_eth, pop, .fun = sum, .desc = TRUE)) %>%
-#   ggplot(aes(x = county, y = pct, fill = race_eth)) +
-#   geom_col(position = position_stack(reverse = TRUE), width = 0.7) +
-#   coord_flip() +
-#   scale_y_continuous(labels = percent_format(accuracy = 1)) +
-#   scale_fill_brewer(palette = "Set2") +
-#   labs(title = "Population Breakdown by Race/Ethnicity - Top 5 Counties by Case Rate",
-#     x = NULL,
-#     y = "Percentage of County Population",
-#     fill = "Race / Ethnicity") +
-#   theme_minimal() +
-#   guides(fill = guide_legend(nrow = 4, byrow = TRUE)) +
-#   theme(legend.position = "bottom",
-#   legend.title = element_blank())
 
 
 ```
@@ -321,19 +308,18 @@ ca_pop_clean %>% filter(!is.na(pop), pop > 0) %>%
 
 
 ## Results
-Cases of the infectious disease emerged in May 2023 in California. New cases increased steadily in June and July before climbing exponentially in August and ultimately reaching a peak in September. New case reports finally began to decrease in October and returned to pre-outbreak levels by December.
+
+Cases of the infectious disease emerged in May 2023 in California. Weekly new infections rose during the summer, peaked at 395,437 in the week beginning September 18, and declined toward the end of the year.
 
 
-The outbreak burden was not evenly distributed across the population – several racial and ethnic populations experienced substantially higher infection rates than others. The recorded infections per 1000 residents was highest in the Hispanic population, followed by the non-hispanic Black, and Native Hawaiian/Pacific Islander populations. The infection rate per 1000 in the Hispanic population was more than double the infection rate among the White population.
+Crude infection rates differed by race and ethnicity. The highest rate was among non-Hispanic American Indian or Alaska Native residents (139.88 infections per 1,000), followed by non-Hispanic White residents (128.45) and non-Hispanic Black residents (122.92). The rate among Hispanic residents was 121.15 per 1,000. Hispanic residents had the largest number of recorded infections (1,796,696), but not the highest population-based rate.
 
-
-The outbreak is affecting Imperial County at twice the rate of the next most infected county, Tulare. Both Imperial and Tulare are predominantly Hispanic. Of the five counties most affected, four are a higher percentage Hispanic than the California population average. 
+Imperial County had the highest county rate (437.67 infections per 1,000), followed by Inyo (268.91), Kern (241.93), Tulare (236.94), and Kings (228.44). Four of these five counties were more than 50% Hispanic, compared with 37.92% statewide.
 
 
 
 ## Discussion
-Of the five counties most affected by the outbreak, four are over 50% hispanic. Inyo county, while predominantly white, has a higher percentage of Non-Hispanic, American Indian or Alaska Natives. Imperial County experienced the highest infection rate – more than 1 in 10 residents were infected over the duration of the outbreak – and more than 75% of the population is Hispanic. 
 
+Infection rates varied across counties and racial and ethnic groups. Imperial and Inyo had the highest county infection rates. Inyo’s population was 11.15% non-Hispanic American Indian or Alaska Native, compared with approximately 0.41% statewide. These population comparisons describe where people live; they do not establish which residents were infected or why county rates differed.
 
-These findings suggest that prevention resources should be prioritized toward Hispanic communities with elevated infection rates, as well as immigrants who may lack the same access to testing, treatment, and care. Treatment capacity should be directed toward areas experiencing larger numbers of severe cases.
-
+Prevention planning can consider areas with high infection rates, while treatment-capacity planning should also consider the number of severe cases. For example, Los Angeles County recorded 25,109 severe cases and San Bernardino County recorded 12,044. Additional data on case characteristics and access to care would be needed to explain the observed differences.
